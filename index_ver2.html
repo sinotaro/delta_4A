@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>競馬予想プラットフォーム v2</title>
+<style>
+body{font-family:sans-serif;max-width:1200px;margin:20px auto;padding:0 16px}
+textarea{width:100%;height:180px}
+.card{border:1px solid #ccc;padding:12px;margin:12px 0;border-radius:8px}
+table{border-collapse:collapse;width:100%}
+td,th{border:1px solid #ccc;padding:6px}
+</style>
+</head>
+<body>
+<h1>競馬予想プラットフォーム v2</h1>
+
+<div class="card">
+<h2>入力</h2>
+<textarea id="csv"></textarea>
+<button onclick="runPrediction()">予想実行</button>
+</div>
+
+<div class="card">
+<h2>結果</h2>
+<div id="result"></div>
+</div>
+
+<div class="card">
+<h2>履歴</h2>
+<div id="history"></div>
+</div>
+
+<script>
+const CONFIG={
+ raceClass:{
+  "皐月賞":1.000,"ホープフルS":0.992,"共同通信杯":0.984,
+  "弥生賞":0.980,"スプリングS":0.968,"青葉賞":0.960,
+  "京都新聞杯":0.960,"毎日杯":0.952,"きさらぎ賞":0.940,
+  "その他G3":0.932,"L/OP":0.920,"1勝クラス":0.908,
+  "新馬":0.900,"未勝利":0.900
+ },
+ finish:{1:1.0,2:0.95,3:0.90,4:0.85,5:0.80}
+};
+
+function finishCoef(f){
+ return CONFIG.finish[f] ?? 0.75;
+}
+
+function runPrediction(){
+ const rows=document.getElementById("csv").value.trim().split("\n");
+ if(rows.length<2)return;
+
+ const horses=[];
+
+ for(let i=1;i<rows.length;i++){
+   const c=rows[i].split(",");
+   let scores=[];
+   for(let j=3;j<11;j+=2){
+      const cls=c[j];
+      const fin=c[j+1];
+      if(cls && cls!=="無"){
+         scores.push((CONFIG.raceClass[cls]||0.9)*finishCoef(Number(fin))*100);
+      }
+   }
+   const avg=scores.reduce((a,b)=>a+b,0)/scores.length;
+   horses.push({
+      no:c[0],
+      name:c[1],
+      jockey:c[2],
+      score:avg
+   });
+ }
+
+ horses.sort((a,b)=>b.score-a.score);
+
+ let html="<table><tr><th>順位</th><th>馬番</th><th>馬名</th><th>騎手</th><th>指数</th></tr>";
+ horses.forEach((h,i)=>{
+   html+=`<tr><td>${i+1}</td><td>${h.no}</td><td>${h.name}</td><td>${h.jockey}</td><td>${h.score.toFixed(2)}</td></tr>`;
+ });
+ html+="</table>";
+ document.getElementById("result").innerHTML=html;
+
+ const snapshot={
+   time:new Date().toISOString(),
+   config:CONFIG,
+   ranking:horses
+ };
+
+ const hist=JSON.parse(localStorage.getItem("keibaHistory")||"[]");
+ hist.push(snapshot);
+ localStorage.setItem("keibaHistory",JSON.stringify(hist));
+
+ renderHistory();
+}
+
+function renderHistory(){
+ const hist=JSON.parse(localStorage.getItem("keibaHistory")||"[]");
+ document.getElementById("history").innerHTML=
+   hist.map((h,i)=>`<div>${i+1}. ${h.time} (${h.ranking.length}頭)</div>`).join("");
+}
+
+renderHistory();
+</script>
+</body>
+</html>

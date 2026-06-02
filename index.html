@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>競馬予想 相手指標アプリ</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --card: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --main: #2563eb;
+      --main-dark: #1d4ed8;
+      --border: #e5e7eb;
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: white;
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 24px;
+    }
+
+    header p {
+      margin: 8px 0 0;
+      opacity: 0.9;
+      font-size: 14px;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .grid.two {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    section {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 0 0 12px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 16px 0 8px;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 6px;
+      font-size: 14px;
+    }
+
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      font-size: 14px;
+      background: white;
+      color: var(--text);
+    }
+
+    textarea {
+      min-height: 230px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      white-space: pre;
+    }
+
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--main);
+      color: white;
+      margin: 4px 4px 4px 0;
+    }
+
+    button:hover { background: var(--main-dark); }
+
+    button.secondary {
+      background: #374151;
+    }
+
+    button.danger {
+      background: var(--danger);
+    }
+
+    button.light {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .status {
+      padding: 10px;
+      border-radius: 10px;
+      margin-top: 8px;
+      font-size: 14px;
+      display: none;
+    }
+
+    .status.ok {
+      display: block;
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status.error {
+      display: block;
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 13px;
+      overflow-x: auto;
+    }
+
+    th, td {
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f9fafb;
+      font-weight: 800;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    .score {
+      font-weight: 800;
+      color: var(--main-dark);
+    }
+
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      font-size: 12px;
+      margin: 2px 2px 0 0;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      margin-bottom: 8px;
+      background: #fafafa;
+    }
+
+    .history-title {
+      font-weight: 800;
+    }
+
+    details {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      background: #fafafa;
+      margin-top: 8px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    code, pre {
+      background: #111827;
+      color: #f9fafb;
+      border-radius: 10px;
+      padding: 10px;
+      display: block;
+      overflow-x: auto;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>競馬予想 相手指標アプリ</h1>
+    <p>入力 → 格×着順スコア → 順位出力 → ローカル履歴保存</p>
+  </header>
+
+  <main>
+    <div class="grid two">
+      <section>
+        <h2>1. レース情報</h2>
+        <label for="raceName">レース名</label>
+        <input id="raceName" placeholder="例：日本ダービー 2026" />
+
+        <label for="raceMemo" style="margin-top:10px;">メモ</label>
+        <input id="raceMemo" placeholder="例：良馬場想定、東京2400m" />
+
+        <h2 style="margin-top:18px;">2. 入力データ</h2>
+        <p class="muted">CSV形式：馬番,馬名,騎手,前走格,前走着順,2走前格,2走前着順,3走前格,3走前着順,4走前格,4走前着順</p>
+        <textarea id="rawInput" spellcheck="false"></textarea>
+
+        <button onclick="runPrediction()">予想実行</button>
+        <button class="light" onclick="loadSample()">サンプル入力</button>
+        <button class="secondary" onclick="clearInput()">入力クリア</button>
+        <div id="status" class="status"></div>
+      </section>
+
+      <section>
+        <h2>係数マスタ</h2>
+        <p class="muted">Ver1ではコード内マスタを使用。後からここを編集UI化できる。</p>
+
+        <details open>
+          <summary>レース格係数</summary>
+          <div id="raceClassMasterView"></div>
+        </details>
+
+        <details>
+          <summary>着順係数</summary>
+          <div id="finishCoefView"></div>
+        </details>
+
+        <details>
+          <summary>GPT入力プロンプト</summary>
+          <pre id="promptTemplate"></pre>
+        </details>
+      </section>
+    </div>
+
+    <section style="margin-top:16px;">
+      <h2>3. 予想結果</h2>
+      <div id="resultArea" class="muted">まだ予想結果はありません。</div>
+    </section>
+
+    <section style="margin-top:16px;">
+      <h2>4. 履歴</h2>
+      <button class="light" onclick="renderHistory()">履歴更新</button>
+      <button class="danger" onclick="clearHistory()">履歴全削除</button>
+      <div id="historyArea" class="muted">履歴はまだありません。</div>
+    </section>
+  </main>
+
+  <script>
+    /************************************************************
+     * 係数マスタ
+     * 後からメンテする場合は、まずここを変更する。
+     ************************************************************/
+    const raceClassMaster = {
+      "皐月賞": 1.000,
+      "ホープフルS": 0.992,
+      "共同通信杯": 0.984,
+      "弥生賞": 0.980,
+      "スプリングS": 0.968,
+      "青葉賞": 0.960,
+      "京都新聞杯": 0.960,
+      "毎日杯": 0.952,
+      "きさらぎ賞": 0.940,
+      "その他G3": 0.932,
+      "その他GⅢ": 0.932,
+      "L/OP": 0.920,
+      "OP": 0.920,
+      "1勝クラス": 0.908,
+      "新馬": 0.900,
+      "未勝利": 0.900,
+      "新馬・未勝利": 0.900
+    };
+
+    function getFinishCoefficient(rank) {
+      const n = Number(rank);
+      if (!Number.isFinite(n)) return null;
+      if (n === 1) return 1.000;
+      if (n === 2) return 0.950;
+      if (n === 3) return 0.900;
+      if (n === 4) return 0.850;
+      if (n === 5) return 0.800;
+      return 0.750;
+    }
+
+    /************************************************************
+     * 全体制御モジュール
+     ************************************************************/
+    function runPrediction() {
+      try {
+        setStatus("", "");
+        const raceName = document.getElementById("raceName").value.trim() || "無題レース";
+        const raceMemo = document.getElementById("raceMemo").value.trim();
+        const rawInput = document.getElementById("rawInput").value.trim();
+
+        if (!rawInput) {
+          throw new Error("入力データが空です。CSV形式で貼り付けてください。");
+        }
+
+        const horses = inputModule.parse(rawInput);
+        const scored = dataProcessingModule.run(horses);
+        const sorted = outputModule.sort(scored);
+
+        outputModule.render(sorted);
+        historyModule.save({ raceName, raceMemo, rawInput, result: sorted });
+        renderHistory();
+
+        setStatus("予想を実行し、履歴に保存しました。", "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus(err.message, "error");
+      }
+    }
+
+    /************************************************************
+     * 生データインプットモジュール
+     ************************************************************/
+    const inputModule = {
+      parse(rawText) {
+        const lines = rawText
+          .split(/\r?\n/)
+          .map(line => line.trim())
+          .filter(line => line && !line.startsWith("#"));
+
+        const horses = lines.map((line, idx) => {
+          const cols = line.split(",").map(v => v.trim());
+          if (cols.length !== 11) {
+            throw new Error(`${idx + 1}行目の列数が不正です。11列必要です。現在：${cols.length}列`);
+          }
+
+          const [horseNo, horseName, jockey, r1c, r1f, r2c, r2f, r3c, r3f, r4c, r4f] = cols;
+
+          return {
+            horseNo,
+            horseName,
+            jockey,
+            runs: [
+              { raceClass: r1c, finish: r1f },
+              { raceClass: r2c, finish: r2f },
+              { raceClass: r3c, finish: r3f },
+              { raceClass: r4c, finish: r4f }
+            ]
+          };
+        });
+
+        return horses;
+      }
+    };
+
+    /************************************************************
+     * データ処理モジュール
+     ************************************************************/
+    const dataProcessingModule = {
+      run(horses) {
+        return horses.map(horse => opponentScoreModule.calculate(horse));
+      }
+    };
+
+    /************************************************************
+     * 相手指標モジュール
+     ************************************************************/
+    const opponentScoreModule = {
+      calculate(horse) {
+        const runScores = horse.runs.map((run, index) => {
+          if (run.raceClass === "無" || run.finish === "無" || !run.raceClass || !run.finish) {
+            return {
+              index: index + 1,
+              raceClass: run.raceClass,
+              finish: run.finish,
+              valid: false,
+              score: null,
+              reason: "無効レース"
+            };
+          }
+
+          const classCoef = raceClassMaster[run.raceClass];
+          if (classCoef == null) {
+            return {
+              index: index + 1,
+              raceClass: run.raceClass,
+              finish: run.finish,
+              valid: false,
+              score: null,
+              reason: `未知の格：${run.raceClass}`
+            };
+          }
+
+          const finishCoef = getFinishCoefficient(run.finish);
+          if (finishCoef == null) {
+            return {
+              index: index + 1,
+              raceClass: run.raceClass,
+              finish: run.finish,
+              valid: false,
+              score: null,
+              reason: `着順不正：${run.finish}`
+            };
+          }
+
+          const score = classCoef * finishCoef * 100;
+
+          return {
+            index: index + 1,
+            raceClass: run.raceClass,
+            finish: run.finish,
+            valid: true,
+            classCoef,
+            finishCoef,
+            score
+          };
+        });
+
+        const validScores = runScores.filter(r => r.valid).map(r => r.score);
+        const opponentScore = validScores.length
+          ? validScores.reduce((sum, v) => sum + v, 0) / validScores.length
+          : 0;
+
+        return {
+          ...horse,
+          runScores,
+          opponentScore
+        };
+      }
+    };
+
+    /************************************************************
+     * 予想出力モジュール
+     ************************************************************/
+    const outputModule = {
+      sort(scoredHorses) {
+        return [...scoredHorses].sort((a, b) => b.opponentScore - a.opponentScore);
+      },
+
+      render(sorted) {
+        const rows = sorted.map((h, idx) => {
+          const runDetail = h.runScores.map(r => {
+            if (!r.valid) return `<span class="pill">${r.index}走前：${escapeHtml(r.reason)}</span>`;
+            return `<span class="pill">${r.index}走前：${escapeHtml(r.raceClass)} ${escapeHtml(r.finish)}着 ${r.score.toFixed(1)}</span>`;
+          }).join(" ");
+
+          return `
+            <tr>
+              <td>${idx + 1}</td>
+              <td>${escapeHtml(h.horseNo)}</td>
+              <td><strong>${escapeHtml(h.horseName)}</strong></td>
+              <td>${escapeHtml(h.jockey)}</td>
+              <td class="score">${h.opponentScore.toFixed(2)}</td>
+              <td>${runDetail}</td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("resultArea").innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>順位</th>
+                  <th>馬番</th>
+                  <th>馬名</th>
+                  <th>騎手</th>
+                  <th>相手指標</th>
+                  <th>各走スコア</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+    };
+
+    /************************************************************
+     * 履歴保存モジュール localStorage
+     ************************************************************/
+    const historyModule = {
+      key: "keiba-index-history-v1",
+
+      load() {
+        const json = localStorage.getItem(this.key);
+        return json ? JSON.parse(json) : [];
+      },
+
+      save(entry) {
+        const history = this.load();
+        history.unshift({
+          id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+          savedAt: new Date().toISOString(),
+          raceName: entry.raceName,
+          raceMemo: entry.raceMemo,
+          rawInput: entry.rawInput,
+          raceClassMasterSnapshot: raceClassMaster,
+          result: entry.result
+        });
+        localStorage.setItem(this.key, JSON.stringify(history.slice(0, 50)));
+      },
+
+      clear() {
+        localStorage.removeItem(this.key);
+      }
+    };
+
+    function renderHistory() {
+      const history = historyModule.load();
+      const area = document.getElementById("historyArea");
+      if (!history.length) {
+        area.innerHTML = "履歴はまだありません。";
+        return;
+      }
+
+      area.innerHTML = history.map(item => {
+        const top = item.result?.[0];
+        const saved = new Date(item.savedAt).toLocaleString("ja-JP");
+        return `
+          <div class="history-item">
+            <div class="history-title">${escapeHtml(item.raceName)}</div>
+            <div class="muted">保存日時：${escapeHtml(saved)}</div>
+            <div class="muted">メモ：${escapeHtml(item.raceMemo || "-")}</div>
+            <div>1位：<strong>${top ? escapeHtml(top.horseName) : "-"}</strong> ${top ? top.opponentScore.toFixed(2) : ""}</div>
+            <button class="light" onclick='restoreHistory(${JSON.stringify(item.id)})'>入力を復元</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function restoreHistory(id) {
+      const item = historyModule.load().find(h => h.id === id);
+      if (!item) return;
+      document.getElementById("raceName").value = item.raceName || "";
+      document.getElementById("raceMemo").value = item.raceMemo || "";
+      document.getElementById("rawInput").value = item.rawInput || "";
+      setStatus("履歴から入力を復元しました。必要なら再実行してください。", "ok");
+    }
+
+    function clearHistory() {
+      if (!confirm("履歴をすべて削除しますか？")) return;
+      historyModule.clear();
+      renderHistory();
+      setStatus("履歴を削除しました。", "ok");
+    }
+
+    /************************************************************
+     * 補助関数
+     ************************************************************/
+    function setStatus(message, type) {
+      const el = document.getElementById("status");
+      el.textContent = message;
+      el.className = "status" + (type ? ` ${type}` : "");
+    }
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function loadSample() {
+      document.getElementById("raceName").value = "日本ダービー サンプル";
+      document.getElementById("raceMemo").value = "格×着順のみの相手指標Ver1";
+      document.getElementById("rawInput").value = [
+        "1,ライヒスアドラー,佐々木,皐月賞,3,弥生賞,2,共同通信杯,3,新馬,1",
+        "2,マテンロウゲイル,横山和,皐月賞,10,弥生賞,2,未勝利,1,無,無",
+        "3,バステール,川田,皐月賞,5,共同通信杯,2,未勝利,1,無,無",
+        "4,アルトラムス,横山武,皐月賞,12,スプリングS,1,未勝利,1,新馬,3"
+      ].join("\n");
+      setStatus("サンプルを入力しました。", "ok");
+    }
+
+    function clearInput() {
+      document.getElementById("rawInput").value = "";
+      setStatus("入力をクリアしました。", "ok");
+    }
+
+    function renderMasters() {
+      const masterRows = Object.entries(raceClassMaster).map(([k, v]) => `
+        <tr><td>${escapeHtml(k)}</td><td>${v.toFixed(3)}</td></tr>
+      `).join("");
+      document.getElementById("raceClassMasterView").innerHTML = `
+        <div class="table-wrap"><table><tbody>${masterRows}</tbody></table></div>
+      `;
+
+      document.getElementById("finishCoefView").innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <tbody>
+              <tr><td>1着</td><td>1.000</td></tr>
+              <tr><td>2着</td><td>0.950</td></tr>
+              <tr><td>3着</td><td>0.900</td></tr>
+              <tr><td>4着</td><td>0.850</td></tr>
+              <tr><td>5着</td><td>0.800</td></tr>
+              <tr><td>6着以下</td><td>0.750</td></tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById("promptTemplate").textContent = `以下の出馬表から競馬予想アプリ用CSVを作成してください。
+
+出力形式：
+馬番,馬名,騎手,前走格,前走着順,2走前格,2走前着順,3走前格,3走前着順,4走前格,4走前着順
+
+ルール：
+・格は以下のいずれかに統一してください。
+皐月賞
+ホープフルS
+共同通信杯
+弥生賞
+スプリングS
+青葉賞
+京都新聞杯
+毎日杯
+きさらぎ賞
+その他G3
+L/OP
+1勝クラス
+新馬
+未勝利
+
+・着順は数字のみ。
+・存在しない場合は「無,無」。
+・説明文は不要。
+・CSVのみ出力してください。
+
+以下出馬表：
+（ここに貼り付け）`;
+    }
+
+    renderMasters();
+    renderHistory();
+  </script>
+</body>
+</html>
